@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>RXN CONTROL • Kamera Live + Potret</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0c12;
+            font-family: 'Segoe UI', system-ui, Roboto;
+            padding: 16px 12px 32px;
+            color: #f0f3fa;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        /* Header */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0f1119;
+            padding: 8px 16px;
+            border-radius: 30px;
+            margin-bottom: 20px;
+            border: 0.5px solid #2a2f42;
+        }
+        .time { font-weight: 700; }
+        .network-stats {
+            display: flex;
+            gap: 12px;
+            background: #1e2332;
+            padding: 4px 12px;
+            border-radius: 24px;
+            font-size: 0.7rem;
+        }
+        .title {
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, #b77cff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .sub {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #ffb347;
+            background: #1a1f2e;
+            display: inline-block;
+            width: auto;
+            margin: 8px auto 20px;
+            padding: 5px 16px;
+            border-radius: 40px;
+        }
+        /* Permission Bar */
+        .perm-bar {
+            background: #11161f;
+            border-radius: 24px;
+            padding: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+        .perm-btn {
+            background: #2d3748;
+            border: none;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .perm-btn.granted { background: #10b981; }
+        .section-title {
+            font-size: 1rem;
+            margin: 20px 0 8px;
+            padding-left: 12px;
+            border-left: 3px solid #a855f7;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .action-card {
+            background: #131826;
+            border-radius: 24px;
+            padding: 14px 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.1s;
+            border: 1px solid #262e42;
+        }
+        .action-card:active { transform: scale(0.96); background: #1c2338; }
+        .action-emoji { font-size: 2rem; display: block; }
+        .action-label { font-size: 0.7rem; margin-top: 5px; font-weight: 500; }
+        .live-preview {
+            background: #0f172a;
+            border-radius: 20px;
+            padding: 10px 12px;
+            font-size: 0.7rem;
+            margin: 8px 0;
+        }
+        /* Camera Section */
+        .camera-container {
+            background: #000;
+            border-radius: 24px;
+            padding: 10px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        video {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 20px;
+            background: #111;
+            transform: scaleX(1);
+        }
+        .camera-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .cam-btn {
+            background: #a855f7;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .cam-btn.danger { background: #ef4444; }
+        .cam-btn.success { background: #10b981; }
+        .captured-photo {
+            margin-top: 10px;
+            text-align: center;
+        }
+        .captured-photo img {
+            max-width: 100%;
+            border-radius: 20px;
+            border: 2px solid #a855f7;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.6rem;
+            color: #5a658a;
+            margin-top: 20px;
+        }
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 12px 0;
+        }
+        input[type="range"] { flex: 1; height: 4px; border-radius: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="status-bar">
+        <span class="time" id="liveClock">--:--</span>
+        <div class="network-stats">
+            <span>📡 RXN</span>
+            <span>⚡<span id="netSpeed">6.14</span> K/S</span>
+            <span>📶 4G</span>
+            <span>🔋 <span id="batteryPercent">--</span>%</span>
+        </div>
+    </div>
+    <div class="title">RXN CONTROL PANEL</div>
+    <div class="sub">🔧 Kamera Live • Potret • Kontrol HP</div>
+
+    <!-- PERMISSION BAR -->
+    <div class="perm-bar">
+        <button class="perm-btn" id="permLocation">📍 Lokasi</button>
+        <button class="perm-btn" id="permCamera">📸 Kamera</button>
+        <button class="perm-btn" id="permMic">🎙️ Mikrofon</button>
+        <button class="perm-btn" id="permNotif">🔔 Notifikasi</button>
+    </div>
+
+    <!-- ========== KAMERA SECTION ========== -->
+    <div class="section-title">📸 KAMERA LIVE + POTRET</div>
+    <div class="camera-container">
+        <video id="cameraPreview" autoplay playsinline muted style="transform: scaleX(-1);"></video>
+        <div class="camera-buttons">
+            <button class="cam-btn" id="switchCameraBtn">🔄 Ganti Kamera</button>
+            <button class="cam-btn success" id="capturePhotoBtn">📸 Potret & Download</button>
+            <button class="cam-btn danger" id="stopCameraBtn">⛔ Stop Kamera</button>
+        </div>
+        <div class="captured-photo" id="capturedPhotoContainer" style="display:none;">
+            <p>📷 Hasil Potret:</p>
+            <img id="capturedPhotoImg" alt="Hasil potret">
+        </div>
+    </div>
+
+    <!-- Profile & Info -->
+    <div class="section-title">📱 Info Perangkat</div>
+    <div class="grid-2">
+        <div class="action-card" id="deviceInfoBtn"><span class="action-emoji">📱</span><div class="action-label">Info Device</div></div>
+        <div class="action-card" id="batteryBtn"><span class="action-emoji">🔋</span><div class="action-label">Baterai</div></div>
+        <div class="action-card" id="locationBtn"><span class="action-emoji">📍</span><div class="action-label">Lokasi Saya</div></div>
+        <div class="action-card" id="clipboardBtn"><span class="action-emoji">📋</span><div class="action-label">Clipboard</div></div>
+    </div>
+
+    <!-- Kontrol Hardware -->
+    <div class="section-title">🎮 Kontrol Hardware</div>
+    <div class="grid-2">
+        <div class="action-card" id="torchOn"><span class="action-emoji">🔦</span><div class="action-label">Senter ON</div></div>
+        <div class="action-card" id="torchOff"><span class="action-emoji">🔘</span><div class="action-label">Senter OFF</div></div>
+        <div class="action-card" id="vibrateBtn"><span class="action-emoji">📳</span><div class="action-label">Getar 500ms</div></div>
+        <div class="action-card" id="vibrateLong"><span class="action-emoji">📳📳</span><div class="action-label">Getar Panjang</div></div>
+    </div>
+
+    <!-- Audio & Display -->
+    <div class="section-title">🔊 Audio & Display</div>
+    <div class="live-preview">
+        <div class="slider-row">
+            <span>🔊 Volume Media</span>
+            <input type="range" id="volumeSlider" min="0" max="100" value="50">
+            <span id="volumeVal">50%</span>
+        </div>
+        <div class="slider-row">
+            <span>🌞 Kecerahan</span>
+            <input type="range" id="brightnessSlider" min="0" max="100" value="70">
+            <span id="brightnessVal">70%</span>
+        </div>
+        <button id="testAudioBtn" style="width:100%; margin-top:8px;">🔊 Test Suara (Beep)</button>
+    </div>
+
+    <!-- Sensor & Lainnya -->
+    <div class="section-title">📡 Sensor & Lainnya</div>
+    <div class="grid-2">
+        <div class="action-card" id="orientationBtn"><span class="action-emoji">🔄</span><div class="action-label">Orientasi HP</div></div>
+        <div class="action-card" id="motionBtn"><span class="action-emoji">📳</span><div class="action-label">Gerakan (gyro)</div></div>
+        <div class="action-card" id="fullscreenBtn"><span class="action-emoji">🖥️</span><div class="action-label">Fullscreen</div></div>
+        <div class="action-card" id="notifTestBtn"><span class="action-emoji">🔔</span><div class="action-label">Test Notifikasi</div></div>
+    </div>
+
+    <!-- Preview Data -->
+    <div id="locationPreview" class="live-preview">📍 Lokasi: Belum diizinkan</div>
+    <div id="clipboardPreview" class="live-preview">📋 Clipboard: -</div>
+    <div id="sensorPreview" class="live-preview">📱 Sensor: -</div>
+
+    <footer>⚠️ Beri izin kamera dulu. Klik tombol izin di atas. Semua fitur untuk HP sendiri.</footer>
+</div>
+
+<script>
+    (function() {
+        // ========== REALTIME UI ==========
+        function updateClock() {
+            let now = new Date();
+            document.getElementById('liveClock').innerText = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        }
+        setInterval(updateClock, 1000);
+        setInterval(() => {
+            let speed = (Math.random() * 12 + 2).toFixed(2);
+            document.getElementById('netSpeed').innerText = speed;
+        }, 7000);
+
+        async function updateBattery() {
+            if ('getBattery' in navigator) {
+                let b = await navigator.getBattery();
+                document.getElementById('batteryPercent').innerText = Math.round(b.level * 100);
+            } else { document.getElementById('batteryPercent').innerText = '78'; }
+        }
+        updateBattery();
+        setInterval(updateBattery, 30000);
+
+        // ========== PERMISSIONS ==========
+        let perms = { location: false, camera: false, microphone: false, notification: false };
+        function updatePermUI() {
+            document.getElementById('permLocation').className = `perm-btn ${perms.location ? 'granted' : ''}`;
+            document.getElementById('permCamera').className = `perm-btn ${perms.camera ? 'granted' : ''}`;
+            document.getElementById('permMic').className = `perm-btn ${perms.microphone ? 'granted' : ''}`;
+            document.getElementById('permNotif').className = `perm-btn ${perms.notification ? 'granted' : ''}`;
+        }
+        document.getElementById('permLocation').onclick = () => {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    () => { perms.location = true; updatePermUI(); alert("✅ Izin Lokasi diberikan"); getLocation(); },
+                    () => { perms.location = false; updatePermUI(); alert("❌ Izin Lokasi ditolak"); }
+                );
+            } else { alert("Tidak support geolocation"); }
+        };
+        document.getElementById('permCamera').onclick = async () => {
+            try {
+                let stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                stream.getTracks().forEach(t => t.stop());
+                perms.camera = true; updatePermUI(); alert("✅ Izin Kamera diberikan");
+                startCamera(); // Auto start camera
+            } catch(e) { perms.camera = false; updatePermUI(); alert("❌ Izin Kamera ditolak"); }
+        };
+        document.getElementById('permMic').onclick = async () => {
+            try {
+                let stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                stream.getTracks().forEach(t => t.stop());
+                perms.microphone = true; updatePermUI(); alert("✅ Izin Mikrofon diberikan");
+            } catch(e) { perms.microphone = false; updatePermUI(); alert("❌ Izin Mikrofon ditolak"); }
+        };
+        document.getElementById('permNotif').onclick = async () => {
+            if (Notification.permission === "granted") { perms.notification = true; }
+            else if (Notification.permission !== "denied") {
+                let result = await Notification.requestPermission();
+                perms.notification = (result === "granted");
+            } else { perms.notification = false; }
+            updatePermUI();
+            alert(perms.notification ? "✅ Notifikasi diizinkan" : "❌ Notifikasi ditolak");
+        };
+
+        // ========== KAMERA LIVE ==========
+        let currentStream = null;
+        let currentFacing = "user"; // 'user' depan, 'environment' belakang
+        const video = document.getElementById('cameraPreview');
+        
+        async function startCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+            }
+            try {
+                const constraints = {
+                    video: { facingMode: { exact: currentFacing } }
+                };
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = currentStream;
+                video.play();
+                perms.camera = true;
+                updatePermUI();
+            } catch (err) {
+                // Fallback jika facingMode tidak didukung
+                try {
+                    const constraints = { video: true };
+                    currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    video.srcObject = currentStream;
+                    video.play();
+                    perms.camera = true;
+                    updatePermUI();
+                } catch(e) {
+                    console.error("Gagal akses kamera:", e);
+                    alert("Gagal akses kamera. Pastikan izin kamera diberikan.");
+                }
+            }
+        }
+        
+        async function switchCamera() {
+            if (currentFacing === "user") {
+                currentFacing = "environment";
+            } else {
+                currentFacing = "user";
+            }
+            await startCamera();
+        }
+        
+        function stopCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+                video.srcObject = null;
+                alert("⛔ Kamera dimatikan");
+            } else {
+                alert("Kamera sedang tidak aktif");
+            }
+        }
+        
+        function capturePhoto() {
+            if (!video.srcObject) {
+                alert("Kamera belum aktif. Beri izin kamera dulu.");
+                return;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            // Mirror effect untuk selfie (karena video di-flip)
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            const photoURL = canvas.toDataURL('image/jpeg', 0.9);
+            const img = document.getElementById('capturedPhotoImg');
+            const container = document.getElementById('capturedPhotoContainer');
+            img.src = photoURL;
+            container.style.display = 'block';
+            // Download otomatis
+            const link = document.createElement('a');
+            link.download = `potret_${Date.now()}.jpg`;
+            link.href = photoURL;
+            link.click();
+            alert("📸 Foto berhasil diambil & didownload!");
+        }
+        
+        // Auto start camera jika izin sudah ada sebelumnya
+        async function checkAutoStart() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                stream.getTracks().forEach(t => t.stop());
+                perms.camera = true;
+                updatePermUI();
+                startCamera();
+            } catch(e) {}
+        }
+        checkAutoStart();
+        
+        // Event listeners kamera
+        document.getElementById('switchCameraBtn').onclick = switchCamera;
+        document.getElementById('capturePhotoBtn').onclick = capturePhoto;
+        document.getElementById('stopCameraBtn').onclick = stopCamera;
+
+        // ========== FUNGSI LAIN ==========
+        function getLocation() {
+            if (perms.location && "geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    document.getElementById('locationPreview').innerHTML = `📍 Lokasi: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)} (Akurasi ${pos.coords.accuracy}m)`;
+                }, () => { document.getElementById('locationPreview').innerHTML = "📍 Lokasi: Gagal ambil"; });
+            } else {
+                document.getElementById('locationPreview').innerHTML = "📍 Lokasi: Izin belum diberikan";
+            }
+        }
+        
+        document.getElementById('deviceInfoBtn').onclick = () => {
+            alert(`📱 Device Info:\n- User Agent: ${navigator.userAgent}\n- Platform: ${navigator.platform}\n- Language: ${navigator.language}\n- Online: ${navigator.onLine ? 'Ya' : 'Tidak'}`);
+        };
+        document.getElementById('batteryBtn').onclick = async () => {
+            if ('getBattery' in navigator) {
+                let b = await navigator.getBattery();
+                alert(`🔋 Baterai: ${Math.round(b.level*100)}%\n🔌 Mengisi: ${b.charging ? 'Ya' : 'Tidak'}`);
+            } else { alert("Tidak bisa akses baterai"); }
+        };
+        document.getElementById('locationBtn').onclick = getLocation;
+        
+        document.getElementById('clipboardBtn').onclick = async () => {
+            try {
+                let txt = await navigator.clipboard.readText();
+                alert(`📋 Clipboard: ${txt || '(kosong)'}`);
+            } catch(e) { alert("Gagal baca clipboard. Beri izin."); }
+        };
+        setInterval(async () => {
+            try {
+                let txt = await navigator.clipboard.readText();
+                document.getElementById('clipboardPreview').innerHTML = `📋 Clipboard: ${txt?.substring(0,50) || '(kosong)'}`;
+            } catch(e) {}
+        }, 4000);
+        
+        // Senter
+        let torchTrack = null;
+        document.getElementById('torchOn').onclick = async () => {
+            try {
+                let stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                torchTrack = stream.getVideoTracks()[0];
+                await torchTrack.applyConstraints({ advanced: [{ torch: true }] });
+                alert("🔦 Senter ON");
+            } catch(e) { alert("Gagal nyalakan senter. Pastikan izin kamera diberikan."); }
+        };
+        document.getElementById('torchOff').onclick = () => {
+            if (torchTrack) {
+                torchTrack.applyConstraints({ advanced: [{ torch: false }] });
+                torchTrack.stop();
+                torchTrack = null;
+                alert("🔦 Senter OFF");
+            } else { alert("Senter sedang tidak menyala"); }
+        };
+        
+        // Getar
+        document.getElementById('vibrateBtn').onclick = () => { if (navigator.vibrate) { navigator.vibrate(500); alert("📳 Getar 500ms"); } else { alert("Browser tidak support getaran"); } };
+        document.getElementById('vibrateLong').onclick = () => { if (navigator.vibrate) { navigator.vibrate([1000, 500, 1000]); alert("📳 Getar panjang"); } else { alert("Tidak support getaran"); } };
+        
+        // Volume & Brightness (simulasi)
+        let volSlider = document.getElementById('volumeSlider');
+        let volVal = document.getElementById('volumeVal');
+        volSlider.oninput = () => { volVal.innerText = volSlider.value + "%"; alert(`🔊 Volume media diatur ke ${volSlider.value}% (simulasi)`); };
+        let brightSlider = document.getElementById('brightnessSlider');
+        let brightVal = document.getElementById('brightnessVal');
+        brightSlider.oninput = () => { brightVal.innerText = brightSlider.value + "%"; alert(`🌞 Kecerahan diatur ke ${brightSlider.value}% (simulasi)`); };
+        
+        // Test Audio (beep)
+        document.getElementById('testAudioBtn').onclick = () => {
+            let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.value = 0.2;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 1);
+            osc.stop(audioCtx.currentTime + 1);
+            alert("🔊 Test suara dimainkan");
+        };
+        
+        // Orientasi / Gyro
+        document.getElementById('orientationBtn').onclick = () => {
+            if (window.DeviceOrientationEvent) {
+                window.addEventListener('deviceorientation', function(e) {
+                    document.getElementById('sensorPreview').innerHTML = `🔄 Orientasi: alpha=${Math.round(e.alpha)}°, beta=${Math.round(e.beta)}°, gamma=${Math.round(e.gamma)}°`;
+                }, { once: true });
+                alert("Gerakkan HP untuk melihat orientasi");
+            } else { alert("Tidak support DeviceOrientation"); }
+        };
+        document.getElementById('motionBtn').onclick = () => {
+            if (window.DeviceMotionEvent) {
+                window.addEventListener('devicemotion', function(e) {
+                    let acc = e.acceleration;
+                    document.getElementById('sensorPreview').innerHTML = `📳 Gerakan: x=${acc?.x?.toFixed(1) || 0}, y=${acc?.y?.toFixed(1) || 0}, z=${acc?.z?.toFixed(1) || 0}`;
+                }, { once: true });
+                alert("Gerakkan HP untuk melihat sensor gerak");
+            } else { alert("Tidak support DeviceMotion"); }
+        };
+        
+        document.getElementById('fullscreenBtn').onclick = () => {
+            let elem = document.documentElement;
+            if (elem.requestFullscreen) { elem.requestFullscreen(); alert("🖥️ Mode fullscreen aktif"); }
+            else { alert("Fullscreen tidak support"); }
+        };
+        
+        document.getElementById('notifTestBtn').onclick = () => {
+            if (perms.notification) {
+                new Notification("RXN Control", { body: "Test notifikasi dari HP sendiri!" });
+                alert("🔔 Notifikasi dikirim");
+            } else {
+                alert("Izin notifikasi belum diberikan. Klik tombol izin notifikasi dulu.");
+            }
+        };
+        
+        getLocation();
+    })();
+</script>
+</body>
+</html>
